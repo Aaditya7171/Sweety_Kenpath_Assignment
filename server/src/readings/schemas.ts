@@ -30,8 +30,17 @@ const value = z.number({
 export const readingBody = z.strictObject({ date, slot: z.enum(slots), value });
 export const listQuery = z.strictObject({ date: date.optional() });
 
+export const readingId = z.uuid();
+
+export function todayInIst(now = new Date()) {
+    const parts = Object.fromEntries(
+        istDay.formatToParts(now).map(({ type, value }) => [type, value])
+    );
+    return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
 export function rejectFutureDate(day: string | undefined) {
-    if (day && day > istDay.format(new Date())) {
+    if (day && day > todayInIst()) {
         throw new AppError(400, "FUTURE_DATE", "Date cannot be in the future");
     }
 }

@@ -2,7 +2,8 @@ import { Router } from "express";
 import { pool } from "../db/pool.js";
 import { requireAuth } from "../middleware/auth.js";
 import { AppError } from "../middleware/error.js";
-import { listQuery, readingBody, rejectFutureDate, slotLabels, slots } from "./schemas.js";
+import { listQuery, readingBody, rejectFutureDate, slotLabels, slots, readingId } from "./schemas.js";
+import { DatabaseError } from "pg";
 
 export const readingsRouter = Router();
 readingsRouter.use(requireAuth);
@@ -63,4 +64,56 @@ readingsRouter.post("/", async (req, res) => {
     } finally {
         client.release();
     }
+});
+
+readingsRouter.patch("/:id", async (req, res) => {
+    const id = readingId.parse(req.params.id);
+    const { date, slot, value } = readingBody.parse(req.body);
+    rejectFutureDate(date);
+
+    try {
+        const { rows } = await pool.query(
+            `WITH edited AS (
+                UPDATE readings
+                SET reading_date = $3, slot = $4, glucose_value = $5, updated_at = now()
+                WHERE id = $1 AND user_id = $2
+                RETURNING ${columns}
+             )
+             UPDATE users SET reports_version = reports_version + 1
+             FROM edited WHERE users.id = $2
+             RETURNING edited.*`,
+            [id, res.locals.user.id, date, slot, value]
+        );
+
+        if (!rows[0]) throw new AppError(404, "NOT_FOUND", "Reading not found.");
+        res.json({ data: rows[0] });
+    } catch (error) {
+        if (error instanceof DatabaseError && error.code === "23505"
+            && error.constraint === "readings_user_date_slot_unique") {
+            const article = slot === "morning" ? "a" : "an";
+            throw new AppError(
+                409,
+                "DUPLICATE_SLOT",
+                `You already have ${article} ${slotLabels[slot]} reading for this date`
+            );
+        }
+        throw error;
+    }
+});
+
+readingsRouter.delete("/:id", async (req, res) => {
+    const id = readingId.parse(req.params.id);
+
+    const result = await pool.query(
+        `WITH removed AS (
+            DELETE FROM readings WHERE id = $1 AND user_id = $2
+            RETURNING user_id
+         )
+         UPDATE users SET reports_version = reports_version + 1
+         FROM removed WHERE users.id = removed.user_id`,
+        [id, res.locals.user.id]
+    );
+
+    if (!result.rowCount) throw new AppError(404, "NOT_FOUND", "Reading not found.");
+    res.status(204).end();
 });
