@@ -26,6 +26,8 @@ const authLimiter = rateLimit({
 })
 
 export const authRouter = Router();
+const loginSchema = registerSchema.pick({ email: true, password: true });
+const dummyHash = await bcrypt.hash("unused login comparison", 12);
 
 authRouter.post("/register", authLimiter, async (req, res) => {
     const { name, email, password } = registerSchema.parse(req.body);
@@ -40,8 +42,32 @@ authRouter.post("/register", authLimiter, async (req, res) => {
     );
 
     const user = result.rows[0];
-    if (!user) throw new AppError(409, "EMAIL_EXISTS", "Email is already registered.");
+    if (!user) throw new AppError(409, "EMAIL_EXISTS", "Email is already Registered..");
 
     setSessionCookie(res, user.id);
     res.status(201).json({ data: user });
+});
+
+authRouter.post("/login", authLimiter, async (req, res) => {
+    const { email, password } = loginSchema.parse(req.body);
+
+    const result = await pool.query<{
+        id: string;
+        name: string;
+        email: string;
+        password_hash: string;
+    }>(
+        "SELECT id, name, email, password_hash FROM users WHERE email = $1",
+        [email]
+    );
+
+    const user = result.rows[0];
+    const matches = await bcrypt.compare(password, user?.password_hash ?? dummyHash);
+
+    if (!user || !matches) {
+        throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password");
+    }
+
+    setSessionCookie(res, user.id);
+    res.json({ data: { id: user.id, name: user.name, email: user.email } });
 });

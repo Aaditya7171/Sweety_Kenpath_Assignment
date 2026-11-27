@@ -5,7 +5,8 @@ import { authRouter } from "./auth/routes.js";
 
 export function createApp() {
     const app = express();
-    const origin = process.env.APP_ORIGIN || 5173;
+    const origin = process.env.APP_ORIGIN;
+    if (!origin) throw new Error("APP_ORIGIN is required");
 
     app.use(helmet());
 
