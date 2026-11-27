@@ -7,7 +7,8 @@
         "dev": "node --env-file=../.env --watch --import tsx src/server.ts",
         "typecheck": "tsc --noEmit",
         "build": "tsc",
-        "start": "node --env-file=../.env dist/server.js"
+        "start": "node --env-file=../.env dist/server.js",
+        "db:migrate": "node --env-file=../.env --import tsx src/db/migrate.ts"
     },
     "dependencies": {
         "bcrypt": "^6.0.0",
