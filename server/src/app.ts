@@ -3,6 +3,7 @@ import helmet from "helmet";
 import { apiError, AppError } from "./middleware/error.js";
 import { authRouter } from "./auth/routes.js";
 import cookieParser from "cookie-parser";
+import { readingsRouter } from "./readings/routes.js";
 
 export function createApp() {
     const app = express();
@@ -37,6 +38,8 @@ export function createApp() {
     });
     app.use("/api", cookieParser());
     app.use("/api/auth", authRouter);
+
+    app.use("/api/readings", readingsRouter);
 
     app.use("/api", () => {
         throw new AppError(404, "NOT_FOUND", "api route not found.");
