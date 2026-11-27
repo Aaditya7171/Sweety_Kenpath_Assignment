@@ -1,6 +1,7 @@
 import express from "express";
 import helmet from "helmet";
 import { apiError, AppError } from "./middleware/error.js";
+import { authRouter } from "./auth/routes.js";
 
 export function createApp() {
     const app = express();
@@ -32,6 +33,8 @@ export function createApp() {
     app.get("/api/health", (_req, res) => {
         res.json({ data: { status: "OK" } });
     });
+
+    app.use("/api/auth", authRouter);
 
     app.use("/api", () => {
         throw new AppError(404, "NOT_FOUND", "api route not found.");
