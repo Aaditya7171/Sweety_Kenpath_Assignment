@@ -4,7 +4,9 @@ import bcrypt from "bcrypt";
 import { z } from "zod";
 import { pool } from "../db/pool.js";
 import { AppError } from "../middleware/error.js";
-import { setSessionCookie } from "./session.js";
+import { setSessionCookie, clearSessionCookie } from "./session.js";
+import { requireAuth } from "../middleware/auth.js";
+
 
 const registerSchema = z.strictObject({
     name: z.string().trim().min(1).max(80)
@@ -70,4 +72,13 @@ authRouter.post("/login", authLimiter, async (req, res) => {
 
     setSessionCookie(res, user.id);
     res.json({ data: { id: user.id, name: user.name, email: user.email } });
+});
+
+authRouter.get("/me", requireAuth, (_req, res) => {
+    res.json({ data: res.locals.user });
+});
+
+authRouter.post("/logout", (_req, res) => {
+    clearSessionCookie(res);
+    res.status(204).end();
 });
