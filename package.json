@@ -13,7 +13,8 @@
         "typecheck": "npm run typecheck --workspace server",
         "build": "npm run build -w client && npm run build -w server",
         "start": "npm run start --workspace server",
-        "db:migrate": "npm run db:migrate --workspace server"
+        "db:migrate": "npm run db:migrate --workspace server",
+        "db:seed": "npm run db:seed -w server"
     },
     "dependencies": {
         "@types/express": "^5.0.6",

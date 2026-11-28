@@ -8,7 +8,8 @@
         "typecheck": "tsc --noEmit",
         "build": "tsc",
         "start": "node --env-file=../.env dist/server.js",
-        "db:migrate": "node --env-file=../.env --import tsx src/db/migrate.ts"
+        "db:migrate": "node --env-file=../.env --import tsx src/db/migrate.ts",
+        "db:seed": "node --env-file=../.env --import tsx src/db/seed.ts"
     },
     "dependencies": {
         "bcrypt": "^6.0.0",
