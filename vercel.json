@@ -24,6 +24,7 @@
             "root": "server",
             "framework": "express",
             "entrypoint": "src/server.ts",
+            "outputDirectory": ".",
             "installCommand": "cd .. && npm ci --include=dev"
         }
     },
