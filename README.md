@@ -70,3 +70,9 @@ All reading dates follow IST. Monthly reports cover the entire previous calendar
 - Automated reminders
 - Docker support
 - Doctor access
+
+## Screenshot
+
+<p align="center">
+  <img src="./client/public/Screenshot%202026-11-28%20201052.png" alt="Sweety Dashboard" width="900" />
+</p>
