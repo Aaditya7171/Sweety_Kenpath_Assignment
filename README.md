@@ -48,7 +48,7 @@ npm run dev
 - **Email:** demo@sweety.example
 - **Password:** SweetyDemo123!
 
-The demo account comes with sample readings to explore the reports without entering data manually.
+demo account comes with sample readings to explore the reports
 
 ## Testing
 
