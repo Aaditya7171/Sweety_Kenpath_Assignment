@@ -118,14 +118,29 @@ it("validates readings, enforces slot uniqueness, and isolates each user's repor
     await add(reading).expect(409);
     await add({ ...reading, date: "2024-01-01", value: 120 }).expect(201);
     await add({ ...reading, date: "2023-12-31", value: 90 }).expect(201);
+    const second = await owner.get("/api/readings?page=2&limit=1").expect(200);
+    expect(second.body.meta).toEqual({ page: 2, limit: 1, total: 3, totalPages: 3 });
+    expect(second.body.data).toHaveLength(1);
+    expect(second.body.data[0].date).toBe("2024-01-01");
 
+    const pastEnd = await owner.get("/api/readings?page=4&limit=1").expect(200);
+    expect(pastEnd.body.data).toEqual([]);
+    expect(pastEnd.body.meta.total).toBe(3);
+
+    await owner.get("/api/readings?page=0").expect(400);
+    await owner.get("/api/readings?page=1e2").expect(400);
+    await owner.get("/api/readings?limit=101").expect(400);
     const reportPath = `/api/reports?date=${date}`;
     const report = (await owner.get(reportPath).expect(200)).body.data;
     expect(report.daily).toMatchObject({ count: 1, average: 100 });
     expect(report.monthToDate).toMatchObject({ count: 2, average: 110 });
     expect(report.monthly).toMatchObject({ from: "2023-12-01", to: "2023-12-31", average: 90 });
 
-    await other.get(listPath).expect(200, { data: [] });
+    const emptyPage = {
+        data: [],
+        meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+    };
+    await other.get(listPath).expect(200, emptyPage);
     const otherReport = await other.get(reportPath).expect(200);
     expect(otherReport.body.data.daily.count).toBe(0);
     await other.patch(path).send(reading).expect(404);
@@ -134,10 +149,11 @@ it("validates readings, enforces slot uniqueness, and isolates each user's repor
     await owner.patch(path)
         .send({ ...reading, date: "2024-01-01" }).expect(409);
     const original = await owner.get(listPath).expect(200);
+    expect(original.body.meta).toEqual({ page: 1, limit: 20, total: 1, totalPages: 1 });
     expect(original.body.data[0]).toMatchObject(reading);
 
     await owner.patch(path)
         .send({ ...reading, slot: "after_lunch", value: 125 }).expect(200);
     await owner.delete(path).expect(204);
-    await owner.get(listPath).expect(200, { data: [] });
+    await owner.get(listPath).expect(200, emptyPage);
 });

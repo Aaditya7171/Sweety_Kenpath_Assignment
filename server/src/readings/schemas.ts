@@ -29,6 +29,15 @@ const value = z.number({
 
 export const readingBody = z.strictObject({ date, slot: z.enum(slots), value });
 export const listQuery = z.strictObject({ date: date.optional() });
+const positiveInteger = z.string()
+    .regex(/^[1-9]\d*$/, "Use a positive whole number.")
+    .transform(Number)
+    .pipe(z.number().int().positive());
+
+export const readingsListQuery = listQuery.extend({
+    page: positiveInteger.pipe(z.number().max(2_147_483_647)).default(1),
+    limit: positiveInteger.pipe(z.number().max(100)).default(20),
+});
 
 export const readingId = z.uuid();
 

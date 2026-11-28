@@ -2,7 +2,7 @@ import { Router } from "express";
 import { pool } from "../db/pool.js";
 import { requireAuth } from "../middleware/auth.js";
 import { AppError } from "../middleware/error.js";
-import { listQuery, readingBody, rejectFutureDate, slotLabels, slots, readingId } from "./schemas.js";
+import { readingsListQuery, readingBody, rejectFutureDate, slotLabels, slots, readingId } from "./schemas.js";
 import { DatabaseError } from "pg";
 
 export const readingsRouter = Router();
@@ -12,17 +12,33 @@ const columns = `id, reading_date::text AS date, slot, glucose_value AS value,
                 created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 readingsRouter.get("/", async (req, res) => {
-    const { date } = listQuery.parse(req.query);
+    const { date, page, limit } = readingsListQuery.parse(req.query);
     rejectFutureDate(date);
 
+    const offset = (page - 1) * limit;
+    const filter = "user_id = $1 AND ($2::date IS NULL OR reading_date = $2::date)";
+
     const { rows } = await pool.query(
-        `SELECT ${columns} FROM readings
-         WHERE user_id = $1 AND ($2::date IS NULL OR reading_date = $2::date)
-         ORDER BY reading_date DESC, array_position($3::text[], slot), id`,
-        [res.locals.user.id, date, slots]
+        `SELECT
+            (SELECT COUNT(*)::int FROM readings WHERE ${filter}) AS total,
+            COALESCE((
+                SELECT json_agg(page_rows)
+                FROM (
+                    SELECT ${columns}
+                    FROM readings
+                    WHERE ${filter}
+                    ORDER BY reading_date DESC, array_position($3::text[], slot), id
+                    LIMIT $4 OFFSET $5
+                ) AS page_rows
+            ), '[]'::json) AS data`,
+        [res.locals.user.id, date ?? null, slots, limit, offset]
     );
 
-    res.json({ data: rows });
+    const { total, data } = rows[0];
+    res.json({
+        data,
+        meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
 });
 
 readingsRouter.post("/", async (req, res) => {
