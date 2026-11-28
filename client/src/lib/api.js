@@ -1,4 +1,4 @@
-export async function api(path, { method = "GET", body, signal } = {}) {
+export async function api(path, { method = "GET", body, signal, fullResponse = false } = {}) {
     const headers = { Accept: "application/json" };
     if (body !== undefined) headers["Content-Type"] = "application/json";
 
@@ -19,7 +19,7 @@ export async function api(path, { method = "GET", body, signal } = {}) {
         throw error;
     }
 
-    return payload.data;
+    return fullResponse ? payload : payload.data;
 }
 
 export async function currentUser({ signal }) {

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { formatDay, shiftDay, todayInIst } from "@/lib/dates";
 import ReadingDialog from "@/components/ReadingDialog";
+import ReadingHistory from "@/components/ReadingHistory";
 
 const firstDay = "1900-01-01";
 
@@ -57,6 +58,7 @@ export default function Dashboard({ userId }) {
     const [day, setDay] = useState(todayInIst);
     const [action, setAction] = useState(null);
     const [notice, setNotice] = useState("");
+    const [showHistory, setShowHistory] = useState(false);
     const today = todayInIst();
     const cache = useQueryClient();
 
@@ -176,6 +178,13 @@ export default function Dashboard({ userId }) {
                     </ul>
                 </section>
             )}
+            <section className="space-y-3" aria-label="Reading history">
+                <Button variant="outline" aria-expanded={showHistory}
+                    onClick={() => setShowHistory(open => !open)}>
+                    {showHistory ? "Hide reading history" : "View reading history"}
+                </Button>
+                {showHistory && <ReadingHistory userId={userId} slots={slots} />}
+            </section>
             {action && (
                 <ReadingDialog
                     action={action}

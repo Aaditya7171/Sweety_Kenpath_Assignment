@@ -9,6 +9,7 @@ You can sign up, add or edit readings in four daily slots, and see your daily, m
 
 - User registration and login with cookie-based authentication.
 - Add, edit, and delete glucose readings across four daily slots.
+- Open **View reading history** on the dashboard to browse readings newest first, five per page.
 - Daily, month-to-date, and previous-month reports.
 - Input validation and duplicate reading prevention.
 - Responsive interface with user-specific data.
@@ -64,7 +65,6 @@ All reading dates follow IST. Monthly reports cover the entire previous calendar
 
 ## Future Improvements
 
-- Paginated reading history
 - Glucose trend charts
 - Redis-based report caching
 - Automated reminders
