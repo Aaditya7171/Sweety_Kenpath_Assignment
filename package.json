@@ -5,12 +5,13 @@
         "node": "24.x"
     },
     "workspaces": [
-        "server"
+        "server",
+        "client"
     ],
     "scripts": {
-        "dev": "npm run dev --workspace server",
+        "dev": "concurrently -k \"npm run dev -w server\" \"npm run dev -w client\"",
         "typecheck": "npm run typecheck --workspace server",
-        "build": "npm run build --workspace server",
+        "build": "npm run build -w client && npm run build -w server",
         "start": "npm run start --workspace server",
         "db:migrate": "npm run db:migrate --workspace server"
     },
@@ -18,5 +19,8 @@
         "@types/express": "^5.0.6",
         "@types/node": "^24.19.4",
         "tsx": "^4.23.15"
+    },
+    "devDependencies": {
+        "concurrently": "^10.0.7"
     }
 }
