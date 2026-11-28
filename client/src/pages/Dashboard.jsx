@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { formatDay, shiftDay, todayInIst } from "@/lib/dates";
+import ReadingDialog from "@/components/ReadingDialog";
 
 const firstDay = "1900-01-01";
 
@@ -54,6 +55,8 @@ function Summary({ report, daily }) {
 
 export default function Dashboard({ userId }) {
     const [day, setDay] = useState(todayInIst);
+    const [action, setAction] = useState(null);
+    const [notice, setNotice] = useState("");
     const today = todayInIst();
     const cache = useQueryClient();
 
@@ -72,10 +75,24 @@ export default function Dashboard({ userId }) {
         retry: false,
     });
 
+    const readings = reports.data?.daily.readings ?? [];
+    const firstFree = slots.find(([key]) => !readings.some(row => row.slot === key));
+
+    function open(mode, slot, reading) {
+        setNotice("");
+        setAction({ mode, slot, reading })
+    }
+
     return (
         <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-            <h1 className="text-2xl font-semibold">Dashboard</h1>
-
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="text-2xl font-semibold">Dashboard</h1>
+                <Button disabled={!reports.data || !firstFree} onClick={() => open("add", firstFree[0])}>
+                    Add reading
+                </Button>
+            </div>
+            {reports.data && !firstFree && <p>You can add only 4 readings per day.</p>}
+            {notice && <p role="status">{notice}</p>}
             <div className="flex flex-wrap items-center gap-2">
                 <label htmlFor="report-day" className="text-sm font-medium">Date (IST)</label>
                 <Input
@@ -133,18 +150,46 @@ export default function Dashboard({ userId }) {
                     <h2 className="mb-3 text-lg font-semibold">Readings for {formatDay(day)}</h2>
                     <ul className="divide-y rounded-lg border bg-card">
                         {slots.map(([key, label]) => {
-                            const reading = reports.data.daily.readings.find(item => item.slot === key);
+                            const reading = readings.find(item => item.slot === key);
                             return (
-                                <li key={key} className="grid gap-1 px-4 py-3 sm:flex sm:justify-between">
+                                <li key={key} className="grid gap-2 px-4 py-3 sm:grid-cols-3 sm:items-center">
                                     <span>{label}</span>
                                     <span className={reading ? "font-medium tabular-nums" : "text-muted-foreground"}>
                                         {reading ? `${reading.value} mg/dL` : "No reading"}
                                     </span>
+                                    <div className="flex gap-2 sm:justify-end">
+                                        {reading ? (
+                                            <>
+                                                <Button variant="ghost" aria-label={`Edit ${label}`}
+                                                    onClick={() => open("edit", key, reading)}>Edit</Button>
+                                                <Button variant="ghost" aria-label={`Delete ${label}`}
+                                                    onClick={() => open("delete", key, reading)}>Delete</Button>
+                                            </>
+                                        ) : (
+                                            <Button variant="ghost" aria-label={`Add ${label}`}
+                                                onClick={() => open("add", key)}>Add</Button>
+                                        )}
+                                    </div>
                                 </li>
                             );
                         })}
                     </ul>
                 </section>
+            )}
+            {action && (
+                <ReadingDialog
+                    action={action}
+                    day={day}
+                    readings={readings}
+                    slots={slots}
+                    firstDay={firstDay}
+                    userId={userId}
+                    onClose={() => setAction(null)}
+                    onDone={message => {
+                        setAction(null);
+                        setNotice(message);
+                    }}
+                />
             )}
         </main>
     );
