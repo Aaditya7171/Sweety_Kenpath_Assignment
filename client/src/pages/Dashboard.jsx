@@ -1,0 +1,151 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Tabs } from "radix-ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { api } from "@/lib/api";
+import { formatDay, shiftDay, todayInIst } from "@/lib/dates";
+
+const firstDay = "1900-01-01";
+
+const periods = [
+    ["daily", "Daily"],
+    ["monthToDate", "Month-to-date"],
+    ["monthly", "Previous month"],
+];
+
+const slots = [
+    ["morning", "Morning (fasting)"],
+    ["after_breakfast", "After breakfast"],
+    ["after_lunch", "After lunch"],
+    ["after_dinner", "After dinner"],
+];
+
+function Summary({ report, daily }) {
+    const stats = [
+        ["Average (mg/dL)", report.average?.toFixed(1) ?? "—"],
+        ["Highest (mg/dL)", report.highest ?? "—"],
+        ["Lowest (mg/dL)", report.lowest ?? "—"],
+        ["Readings", daily ? `${report.count}/4` : report.count],
+    ];
+
+    return (
+        <>
+            <p className="my-3 text-sm text-muted-foreground">
+                {formatDay(report.from)}
+                {report.to !== report.from && ` – ${formatDay(report.to)}`}
+            </p>
+
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {stats.map(([label, value]) => (
+                    <div key={label} className="rounded-lg border bg-card p-4">
+                        <dt className="text-sm text-muted-foreground">{label}</dt>
+                        <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
+                    </div>
+                ))}
+            </dl>
+
+            {report.count === 0 && (
+                <p className="mt-3 text-sm">No readings for this period.</p>
+            )}
+        </>
+    );
+}
+
+export default function Dashboard({ userId }) {
+    const [day, setDay] = useState(todayInIst);
+    const today = todayInIst();
+    const cache = useQueryClient();
+
+    const reports = useQuery({
+        queryKey: ["reports", userId, day],
+        queryFn: async ({ signal }) => {
+            try {
+                return await api(`/reports?date=${day}`, { signal });
+            } catch (error) {
+                if (error.status === 401) {
+                    void cache.invalidateQueries({ queryKey: ["auth"] });
+                }
+                throw error;
+            }
+        },
+        retry: false,
+    });
+
+    return (
+        <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+            <h1 className="text-2xl font-semibold">Dashboard</h1>
+
+            <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor="report-day" className="text-sm font-medium">Date (IST)</label>
+                <Input
+                    id="report-day"
+                    type="date"
+                    className="w-40"
+                    value={day}
+                    min={firstDay}
+                    max={today}
+                    onChange={e => {
+                        if (e.target.value && e.target.validity.valid) setDay(e.target.value);
+                    }}
+                />
+                <Button variant="outline" disabled={day <= firstDay}
+                    onClick={() => setDay(shiftDay(day, -1))}>
+                    Previous day
+                </Button>
+                <Button variant="outline" disabled={day >= today}
+                    onClick={() => setDay(shiftDay(day, 1))}>
+                    Next day
+                </Button>
+                <Button variant="ghost" onClick={() => setDay(todayInIst())}>Today</Button>
+            </div>
+
+            <Tabs.Root defaultValue="daily">
+                <Tabs.List aria-label="Report period" className="flex flex-wrap gap-1 border-b">
+                    {periods.map(([key, label]) => (
+                        <Tabs.Trigger
+                            key={key}
+                            value={key}
+                            className="border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground data-[state=active]:border-foreground data-[state=active]:font-semibold data-[state=active]:text-foreground"
+                        >
+                            {label}
+                        </Tabs.Trigger>
+                    ))}
+                </Tabs.List>
+
+                {reports.data && periods.map(([key]) => (
+                    <Tabs.Content key={key} value={key}>
+                        <Summary report={reports.data[key]} daily={key === "daily"} />
+                    </Tabs.Content>
+                ))}
+            </Tabs.Root>
+
+            {reports.isPending && <p role="status">Loading readings…</p>}
+            {reports.isError && (
+                <div className="space-y-2">
+                    <p role="alert" className="text-destructive">{reports.error.message}</p>
+                    <Button variant="outline" onClick={() => reports.refetch()}>Retry</Button>
+                </div>
+            )}
+
+            {reports.data && (
+                <section>
+                    <h2 className="mb-3 text-lg font-semibold">Readings for {formatDay(day)}</h2>
+                    <ul className="divide-y rounded-lg border bg-card">
+                        {slots.map(([key, label]) => {
+                            const reading = reports.data.daily.readings.find(item => item.slot === key);
+                            return (
+                                <li key={key} className="grid gap-1 px-4 py-3 sm:flex sm:justify-between">
+                                    <span>{label}</span>
+                                    <span className={reading ? "font-medium tabular-nums" : "text-muted-foreground"}>
+                                        {reading ? `${reading.value} mg/dL` : "No reading"}
+                                    </span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
+            )}
+        </main>
+    );
+}

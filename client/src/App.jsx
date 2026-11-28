@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import AuthPage from "@/pages/AuthPage";
+import Dashboard from "@/pages/Dashboard";
 import { api, currentUser } from "@/lib/api";
 
 export default function App() {
@@ -73,11 +74,7 @@ export default function App() {
           user ? redirect : <AuthPage key="register" register onAuth={changeUser} />
         } />
         <Route path="/dashboard" element={
-          user ? (
-            <main className="mx-auto max-w-5xl p-6">
-              <h1 className="text-2xl font-semibold">Dashboard</h1>
-            </main>
-          ) : redirect
+          user ? <Dashboard key={user.id} userId={user.id} /> : redirect
         } />
         <Route path="*" element={redirect} />
       </Routes>
