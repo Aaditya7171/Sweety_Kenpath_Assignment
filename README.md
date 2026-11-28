@@ -5,11 +5,18 @@ in TypeScript and a React frontend written in JavaScript with JSX.
 
 You can sign up, add or edit readings in four daily slots, and see your daily, month-to-date, and previous-month reports. You can also delete a reading if you entered it by mistake.
 
+## Live Demo
+
+[Open the deployed dashboard](https://iamsweety-pink.vercel.app/dashboard) and sign in with the shared demo account to explore the sample readings.
+
+Email: `demo@sweety.example`
+Password: `SweetyDemo123!` 
+
 ## Features
 
 - User registration and login with cookie-based authentication.
 - Add, edit, and delete glucose readings across four daily slots.
-- Open **View reading history** on the dashboard to browse readings newest first, five per page.
+- Open View reading history on the dashboard to browse readings newest first, five per page.
 - Daily, month-to-date, and previous-month reports.
 - Input validation and duplicate reading prevention.
 - Responsive interface with user-specific data.
@@ -23,17 +30,15 @@ You can sign up, add or edit readings in four daily slots, and see your daily, m
 
 ## Getting Started
 
-Requires Node.js 24 and PostgreSQL database.
+Use Node.js 24. From the repository root, install the dependencies.
 
-Install dependencies:
-
-```
+```sh
 npm ci
 ```
 
-Copy `.env.example` to `.env` and configure the database URL and JWT secret.
+Create a PostgreSQL database in Neon and copy its connection string from **Connect**. Copy `.env.example` to `.env` in the repository root. Set `DATABASE_URL` to that connection string and `JWT_SECRET` to a random secret of at least 32 bytes.
 
-Run the migrations, seed the database, and start the application:
+Run the migrations, load the demo account and sample readings, then start both the server and client.
 
 ```sh
 npm run db:migrate
@@ -44,12 +49,7 @@ npm run dev
 - Frontend: http://localhost:5173
 - Backend: http://localhost:3000
 
-## Demo Account
-
-- **Email:** demo@sweety.example
-- **Password:** SweetyDemo123!
-
-demo account comes with sample readings to explore the reports
+To run them separately, use `npm run dev -w server` and `npm run dev -w client` in two terminals.
 
 ## Testing
 
@@ -61,16 +61,13 @@ Integration tests cover authentication, reading validation, CRUD operations, rep
 
 ## Notes
 
-All reading dates follow IST. Monthly reports cover the entire previous calendar month. Demo readings are synthetic.
+With more time, I would make these improvements.
 
-## Future Improvements
-
-- Glucose trend charts
-- Redis-based report caching
-- Automated reminders
-- Docker support
-- Doctor access
-
+- Redis caching for faster report retrieval.
+- BullMQ for background jobs and scheduled reading reminders.
+- Docker Compose for easier local setup.
+- Concurrency tests for simultaneous reading submissions.
+- Field-level validation errors and improved accessibility.
 ## Screenshot
 
 <p align="center">
